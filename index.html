@@ -431,16 +431,26 @@ function bindGPXButtons(){
 }
 function exportGPX(){
   if(!lastPoly){return;}
+  var g=buildGPX(lastPoly.poly,lastPoly.cum),fn=gpxName+'.gpx';
+  function ok(m){show(currentRouteHTML+'<div style="margin-top:6px;color:#16a34a;font-size:12px">'+m+'</div>');bindGPXButtons();}
   try{
-    var g=buildGPX(lastPoly.poly,lastPoly.cum);
-    var blob=new Blob([g],{type:'application/gpx+xml'});
-    var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=gpxName+'.gpx';
-    document.body.appendChild(a);a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
-    show(currentRouteHTML+'<div style="margin-top:6px;color:#16a34a;font-size:12px">⬇ Export GPX lancé ('+gpxName+'.gpx). Si rien ne se télécharge (blocage du navigateur), utilisez « Copier le GPX ».</div>');
-    bindGPXButtons();
-  }catch(e){show(currentRouteHTML+'<div style="color:#b91c1c">Export impossible : '+e+'</div>');bindGPXButtons();}
+    var f=new File([g],fn,{type:'application/gpx+xml'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f],title:fn}).then(function(){ok('⬇ Partage ouvert : choisissez « Enregistrer dans Fichiers » ou « Enregistrer dans Mes fichiers » pour sauvegarder '+fn+' avec son nom correct.');},function(){dl();});
+      return;
+    }
+  }catch(e){}
+  dl();
+  function dl(){
+    try{
+      var blob=new Blob([g],{type:'application/gpx+xml'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=fn;
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+      ok('⬇ Export GPX lancé ('+fn+'). Si le fichier obtient un nom aléatoire sans .gpx (iOS), utilisez « Copier le GPX » : le texte copié se colle dans un fichier .gpx.');
+    }catch(e){show(currentRouteHTML+'<div style="color:#b91c1c">Export impossible : '+e+'</div>');bindGPXButtons();}
+  }
 }
 function copyGPX(){
   if(!lastPoly){return;}
@@ -665,7 +675,7 @@ var SH=[[730,592,'Santa Cruz de La Palma','SuperDino Los Indianos : Lun-Sam 8h30
 [300,677,'Los Llanos de Aridane','SuperDino Convento : Lun-Sam 8h-22h, dim 9h-21h · Lidl 9h-22h · HiperDino'],
 [401,728,'El Paso','HiperDino : Lun-Sam 9h-21h · Marché ven 13h-19h, sam 9h-14h'],
 [635,846,'Villa de Mazo','Spar : Lun-Sam 8h30-21h · Marché sam 9h-15h, dim 9h-13h'],
-[474,1163,'Fuencaliente (Los Canarios)','Spar : Lun-Sam 8h30-21h30, dim 9h-14h']];
+[474,1212,'Fuencaliente (Los Canarios)','Spar : Lun-Sam 8h30-21h30, dim 9h-14h']];
 (function(){var NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g');g.setAttribute('class','Lshop');
 SH.forEach(function(v){var c=document.createElementNS(NS,'circle');c.setAttribute('r','5.5');c.setAttribute('cx',v[0]);c.setAttribute('cy',v[1]);c.setAttribute('fill','#e11d48');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','1.5');c.setAttribute('data-info','<b>\U0001F6D2 '+v[2]+'</b><br>'+v[3]+'<br><span style="color:#64748b;font-size:11px">Horaires indicatifs (2026) : vérifier sur place.</span>');
 c.addEventListener('click',function(ev){if(rmode)return;ev.stopPropagation();show(c.getAttribute('data-info').replace(/&lt;/g,'<').replace(/&gt;/g,'>'));});
